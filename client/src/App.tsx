@@ -130,6 +130,7 @@ function App() {
   };
 
   const handleFiltering = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setCurrentPage(1)
     setSearchTerm(e.target.value);
   };
 

@@ -17,7 +17,6 @@ export const getAllUsers = async (
     }
 ) => {
     const { searchTerm, sortOption, limit, page } = queryParams ?? {};
-    console.log(searchTerm, sortOption, "test")
 
     const sortOptions: Record<string, string> = {
         'name-asc': 'name ASC',
@@ -28,15 +27,19 @@ export const getAllUsers = async (
         'city-desc': 'city DESC',
         'newest': 'created_at DESC',
         'oldest': 'created_at ASC'
-
-    }
+    };
 
     let query = `SELECT * FROM contacts WHERE user_id = $1`;
     const values: (string | number)[] = [userId];
 
     if (searchTerm?.trim()) {
-        values.push(`${searchTerm.trim()}%`);
-        query += ` AND (name ILIKE $3 OR email ILIKE $3 OR city ILIKE $3)`;
+        values.push(`%${searchTerm.trim()}%`);
+        query += ` AND (name ILIKE $2 OR email ILIKE $2 OR city ILIKE $2)`;
+    }
+
+    
+    if (sortOption && sortOptions[sortOption]) {
+        query += ` ORDER BY ${sortOptions[sortOption]}`;
     }
 
     const pageNumber = Number(page);
@@ -44,9 +47,6 @@ export const getAllUsers = async (
 
     const offset = (pageNumber - 1) * pageSize;
 
-    if (sortOption && sortOptions[sortOption]) {
-        query += ` ORDER BY ${sortOptions[sortOption]}`;
-    }
     values.push(pageSize);
     query += ` LIMIT $${values.length}`;
 
@@ -54,7 +54,21 @@ export const getAllUsers = async (
     query += ` OFFSET $${values.length}`;
 
 
-    const countResult = await pool.query(`SELECT COUNT(*)  FROM contacts WHERE user_id = $1`, [userId])
+    let countResult;
+
+    if (searchTerm?.trim()) {
+        countResult = await pool.query(
+            `SELECT COUNT(*) FROM contacts
+         WHERE user_id = $1
+         AND (name ILIKE $2 OR email ILIKE $2 OR city ILIKE $2)`,
+            [userId, `%${searchTerm.trim()}%`]
+        );
+    } else {
+        countResult = await pool.query(
+            `SELECT COUNT(*) FROM contacts WHERE user_id = $1`,
+            [userId]
+        );
+    }
     const result = await pool.query(query, values);
     return {
         data: result.rows,

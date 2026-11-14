@@ -10,10 +10,10 @@ import { ValidateUserFields, ValidateUserId } from './contacts.validation';
 
 export const getUsers: RequestHandler = async (req, res) => {
     const queryParams = {
-        searchTerm: req.query.searchTerm as string | undefined,
-        sortOption: req.query.sortOption as string | undefined,
-        limit:req.query.limit as string,
-        page:req.query.page as string 
+        searchTerm: req.query.searchTerm as string ,
+        sortOption: req.query.sortOption as string,
+        limit:req.query.limit as string ?? '5',
+        page:req.query.page as string ?? '1'
     };
 
     try {

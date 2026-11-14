@@ -5,11 +5,21 @@ import { getUsers, createUser, editUser, deleteUser } from '../../../src/modules
 
 jest.mock('../../../src/modules/contacts/contacts.service')
 describe("should validate getUsers", () => {
-    it("should build error response , if db didnot returned", async () => {
-        const mockedGetAllUsers = getAllUsers as jest.Mock;
-        mockedGetAllUsers.mockRejectedValue(new Error('DB Error'));
 
-        const req = {} as Request;
+    beforeEach(() => {
+        jest.clearAllMocks();
+    });
+
+    it("should return 500 when getAllUsers service rejects", async () => {
+
+        const queryParams = {
+            searchTerm: '',
+            sortOption: '',
+            limit: '5',
+            page: '1'
+        };
+
+        const req = { query: queryParams, userId: 1 } as unknown as Request;
 
         const res = {
             status: jest.fn().mockReturnThis(),
@@ -19,15 +29,26 @@ describe("should validate getUsers", () => {
 
         const next = jest.fn();
 
+        const mockedGetAllUsers = getAllUsers as jest.Mock;
+        mockedGetAllUsers.mockRejectedValueOnce(new Error('DB Error'));
+
         await getUsers(req, res, next);
 
 
-        expect(mockedGetAllUsers).toHaveBeenCalled();
+        expect(mockedGetAllUsers).toHaveBeenCalledWith(1, queryParams);
+        //if i had to get db error ,i should skip passing params to service call
         expect(res.status).toHaveBeenCalledWith(500);
         expect(res.send).toHaveBeenCalledWith('Internal Server Error');
     })
-    it("should build success response ,if db returns", async () => {
-        const req = {} as Request;
+    it("should return 200 when getAllUsers succeeds", async () => {
+        const queryParams = {
+            searchTerm: '',
+            sortOption: '',
+            limit: '5',
+            page: '1'
+        };
+
+        const req = { query: queryParams, userId: 1 } as unknown as Request;
         const res = {
             status: jest.fn().mockReturnThis(),
             send: jest.fn(),
@@ -38,13 +59,25 @@ describe("should validate getUsers", () => {
 
         const mockedGetAllUsers = getAllUsers as jest.Mock;
 
-        mockedGetAllUsers.mockResolvedValue([{ id: 1, name: 'Test', email: 'Test@gmail.com', city: 'test' }])
+        const mockResult = {
+            data: [
+                {
+                    id: 1,
+                    name: 'Test',
+                    email: 'Test@gmail.com',
+                    city: 'test'
+                }
+            ],
+            totalRecords: 1
+        };
+
+        mockedGetAllUsers.mockResolvedValueOnce(mockResult)
 
         await getUsers(req, res, next)
 
-        expect(mockedGetAllUsers).toHaveBeenCalled()
+        expect(mockedGetAllUsers).toHaveBeenCalledWith(1, queryParams)
         expect(res.status).toHaveBeenCalledWith(200)
-        expect(res.json).toHaveBeenCalledWith([{ id: 1, name: 'Test', email: 'Test@gmail.com', city: 'test' }])
+        expect(res.json).toHaveBeenCalledWith(mockResult)
     })
 })
 
@@ -108,7 +141,7 @@ describe('edit user validation', () => {
                 name: "Durga",
                 email: "durga@example.com",
                 city: "Hyderabad",
-            },userId:5,
+            }, userId: 5,
         } as Request;
 
         const res = {
@@ -134,7 +167,7 @@ describe('edit user validation', () => {
 
         expect(mockedEmailExists).toHaveBeenCalledWith(
             "durga@example.com",
-            1,5
+            1, 5
         );
 
         expect(mockedUpdateUser).toHaveBeenCalledWith({
@@ -142,7 +175,7 @@ describe('edit user validation', () => {
             name: "Durga",
             email: "durga@example.com",
             city: "Hyderabad",
-            userId:5
+            userId: 5
         });
 
         expect(res.status).toHaveBeenCalledWith(500);
@@ -159,7 +192,7 @@ describe('edit user validation', () => {
                 name: "Durga",
                 email: "durga@example.com",
                 city: "Hyderabad",
-            },userId:5
+            }, userId: 5
         } as Request;
 
         const res = {
@@ -185,7 +218,7 @@ describe('edit user validation', () => {
 
         expect(mockedEmailExists).toHaveBeenCalledWith(
             "durga@example.com",
-            1,5
+            1, 5
         );
 
         expect(mockedUpdateUser).toHaveBeenCalledWith({
@@ -193,7 +226,7 @@ describe('edit user validation', () => {
             name: "Durga",
             email: "durga@example.com",
             city: "Hyderabad",
-            userId:5
+            userId: 5
         });
 
         expect(res.status).toHaveBeenCalledWith(404);
@@ -210,7 +243,7 @@ describe('edit user validation', () => {
                 name: "Durga",
                 email: "durga@example.com",
                 city: "Hyderabad",
-            },userId:5
+            }, userId: 5
         } as Request;
 
         const res = {
@@ -231,7 +264,7 @@ describe('edit user validation', () => {
 
         expect(mockedEmailExists).toHaveBeenCalledWith(
             "durga@example.com",
-            1,5
+            1, 5
         );
         expect(res.status).toHaveBeenCalledWith(400);
 
@@ -247,7 +280,7 @@ describe('edit user validation', () => {
                 name: "Durga",
                 email: "durga@example.com",
                 city: "Hyderabad",
-            },userId:5,
+            }, userId: 5,
         } as Request;
 
         const res = {
@@ -266,7 +299,7 @@ describe('edit user validation', () => {
             name: "Durga",
             email: "durga@example.com",
             city: "Hyderabad",
-            userId:5,
+            userId: 5,
         };
 
         mockedEmailExists.mockResolvedValue(false);
@@ -277,7 +310,7 @@ describe('edit user validation', () => {
 
         expect(mockedEmailExists).toHaveBeenCalledWith(
             "durga@example.com",
-            1,5
+            1, 5
         );
 
         expect(mockedUpdateUser).toHaveBeenCalledWith({
@@ -285,7 +318,7 @@ describe('edit user validation', () => {
             name: "Durga",
             email: "durga@example.com",
             city: "Hyderabad",
-            userId:5
+            userId: 5
         });
 
         expect(res.json).toHaveBeenCalledWith(updatedUser);
@@ -446,7 +479,7 @@ describe("validate delete user", () => {
         const req = {
             params: {
                 id: "1"
-            },userId:5,
+            }, userId: 5,
         } as unknown as Request;
 
         const res = {
@@ -464,7 +497,7 @@ describe("validate delete user", () => {
         const next = jest.fn()
         await deleteUser(req, res, next);
 
-        expect(mockedDeleteExists).toHaveBeenCalledWith(1,5);
+        expect(mockedDeleteExists).toHaveBeenCalledWith(1, 5);
         expect(res.status).toHaveBeenCalledWith(500)
         expect(res.json).toHaveBeenCalledWith({ error: "Failed   to delete  user" });
     });
@@ -472,7 +505,7 @@ describe("validate delete user", () => {
         const req = {
             params: {
                 id: "1"
-            },userId:5
+            }, userId: 5
         } as unknown as Request;
 
         const res = {
@@ -490,7 +523,7 @@ describe("validate delete user", () => {
         const next = jest.fn()
         await deleteUser(req, res, next);
 
-        expect(mockedDeleteExists).toHaveBeenCalledWith(1,5);
+        expect(mockedDeleteExists).toHaveBeenCalledWith(1, 5);
         expect(res.status).toHaveBeenCalledWith(404)
         expect(res.json).toHaveBeenCalledWith({ error: 'User not found' });
     });
@@ -499,7 +532,7 @@ describe("validate delete user", () => {
             params: {
                 id: '1'
             },
-            userId:5,
+            userId: 5,
         } as unknown as Request;
 
         const res = {
@@ -517,7 +550,7 @@ describe("validate delete user", () => {
         const next = jest.fn()
         await deleteUser(req, res, next);
 
-        expect(mockedDeleteExists).toHaveBeenCalledWith(1,5);
+        expect(mockedDeleteExists).toHaveBeenCalledWith(1, 5);
         expect(res.status).toHaveBeenCalledWith(200)
         expect(res.json).toHaveBeenCalledWith({ message: 'User deleted successfully' });
     });

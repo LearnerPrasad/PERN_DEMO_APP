@@ -18,9 +18,22 @@ jest.mock('../../../src/config/db', () => ({
 describe('getAllUsers', () => {
     it('should return all contacts', async () => {
 
+        const queryParams = {
+            searchTerm: '',
+            sortOption: '',
+            limit: '5',
+            page: '1'
+        };
+
         const mockedQuery = pool.query as jest.Mock;
 
-        mockedQuery.mockResolvedValue({
+        // First DB call: COUNT query
+        mockedQuery.mockResolvedValueOnce({
+            rows: [{ count: '100' }]
+        });
+
+
+        mockedQuery.mockResolvedValueOnce({
             rows: [
                 {
                     id: 1,
@@ -31,8 +44,20 @@ describe('getAllUsers', () => {
             ]
         });
 
-        const result = await getAllUsers();
-        expect(result).toBeDefined();
+
+        const result = await getAllUsers(1, queryParams);
+        expect(result).toEqual({
+            data: [
+                {
+                    id: 1,
+                    name: 'Test User',
+                    email: 'test@example.com',
+                    city: 'Tuni'
+                }
+            ],
+            totalRecords: 100
+        });
+        expect(mockedQuery).toHaveBeenCalledTimes(2);
     });
 });
 
@@ -101,7 +126,8 @@ describe('ValidateCreateUser', () => {
         const result = await createUserWithEmailCheck({
             name: 'Test User',
             email: 'test@example.com',
-            city: 'Tuni'
+            city: 'Tuni',
+            userId:6
         })
         expect(result).toEqual({ kind: 'email-exists' })
     })
@@ -127,8 +153,9 @@ describe('validateEditUser', () => {
             ]
         })
         const id = 1;
+        const userId = 5;
         const email = 'test@gmail.com'
-        const result = await userEmailExistsForAnotherUser(email, id);
+        const result = await userEmailExistsForAnotherUser(email, id, userId);
         expect(result).toBe(true)
     })
     it('should update user', async () => {
@@ -144,7 +171,8 @@ describe('validateEditUser', () => {
             ]
         })
         const { id, name, email, city } = { id: 1, name: 'test', email: 'test@gmail.com', city: 'test' }
-        const result = await updateUserById({ id, name, email, city });
+        const userId = 6;
+        const result = await updateUserById({ id, name, email, city,userId});
         expect(result).toEqual({
             id: 1,
             name: 'Test User',
@@ -163,7 +191,8 @@ describe('validateEditUser', () => {
             id: 1,
             name: 'Updated User',
             email: 'updated@gmail.com',
-            city: 'Hyderabad'
+            city: 'Hyderabad',
+            userId: 1
         });
 
         expect(result).toBeNull();
@@ -178,7 +207,8 @@ describe("deleteUser", () => {
             rows: []
         });
         const id = 1;
-        const result = await deleteUserById(id);
+        const userId =8;
+        const result = await deleteUserById(id,userId);
         expect(result).toBe(false)
     })
 })

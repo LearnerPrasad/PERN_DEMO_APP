@@ -66,16 +66,160 @@ describe("validate get contacts flow", () => {
     // 4. Get contacts
     const response = await request(app)
       .get('/prasad/getUserData')
+      .query({
+        searchTerm: 'test',
+        sortOption: 'name-asc',
+        page: '1',
+        limit: '5'
+      })
       .set('Authorization', `Bearer ${token}`);
 
     expect(response.status).toBe(200);
-    expect(response.body).toHaveLength(1);
-    expect(response.body[0]).toMatchObject({
-      name: 'test',
-      email: 'test@gmail.com',
-      city: 'test'
-    });
+    expect(response.body.data).toHaveLength(1);
+    expect(response.body.data[0]).toMatchObject(
+      {
+        name: 'test',
+        email: 'test@gmail.com',
+        city: 'test'
+      });
+    expect(response.body.totalRecords).toBe(1);
   });
+
+
+  it('should return the correct contacts for page 2', async () => {
+    // 1. Create a user
+    await signupUser();
+
+    // 2. Login and get the token
+    const token = await getAuthToken();
+
+    // 3. Get the user ID
+    const userResult = await pool.query(
+      'SELECT id FROM users WHERE email = $1',
+      ['test@example.com']
+    );
+
+    const userId = userResult.rows[0].id;
+
+    // 4. Insert five contacts
+    const contacts = [
+      ['Contact A', 'a@test.com', 'City A', userId],
+      ['Contact B', 'b@test.com', 'City B', userId],
+      ['Contact C', 'c@test.com', 'City C', userId],
+      ['Contact D', 'd@test.com', 'City D', userId],
+      ['Contact E', 'e@test.com', 'City E', userId]
+    ];
+
+    for (const contact of contacts) {
+      await pool.query(
+        `INSERT INTO contacts (name, email, city, user_id)
+             VALUES ($1, $2, $3, $4)`,
+        contact
+      );
+    }
+
+    // 5. Request the second page
+    const response = await request(app)
+      .get('/prasad/getUserData')
+      .query({
+        page: '2',
+        limit: '2',
+        sortOption: 'name-asc'
+      })
+      .set('Authorization', `Bearer ${token}`);
+
+    // 6. Verify the response
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(2);
+
+    expect(
+      response.body.data.map((contact: any) => contact.name)
+    ).toEqual(['Contact C', 'Contact D']);
+
+    expect(response.body.totalRecords).toBe(5);
+  });
+
+  it('should filter contacts using searchTerm', async () => {
+    await signupUser();
+    const token = await getAuthToken();
+
+    const userResult = await pool.query(
+      'SELECT id FROM users WHERE email = $1',
+      ['test@example.com']
+    );
+
+    const userId = userResult.rows[0].id;
+
+    // Insert test contacts
+    await pool.query(
+      `INSERT INTO contacts (name, email, city, user_id)
+         VALUES
+         ('John', 'john@gmail.com', 'Hyderabad', $1),
+         ('David', 'david@gmail.com', 'Chennai', $1),
+         ('John Smith', 'johnsmith@gmail.com', 'Bangalore', $1)`,
+      [userId]
+    );
+
+    const response = await request(app)
+      .get('/prasad/getUserData')
+      .query({
+        searchTerm: 'John',
+        page: '1',
+        limit: '5'
+      })
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(2);
+
+    expect(
+      response.body.data.map((contact: any) => contact.name)
+    ).toEqual(expect.arrayContaining(['John', 'John Smith']));
+
+    expect(response.body.totalRecords).toBe(2);
+  });
+
+  it('should sort contacts by name in ascending order', async () => {
+    await signupUser();
+    const token = await getAuthToken();
+
+    const userResult = await pool.query(
+      'SELECT id FROM users WHERE email = $1',
+      ['test@example.com']
+    );
+
+    const userId = userResult.rows[0].id;
+
+    // Insert contacts in an unsorted order
+    await pool.query(
+      `INSERT INTO contacts (name, email, city, user_id)
+         VALUES
+         ('John', 'john@gmail.com', 'Hyderabad', $1),
+         ('Alex', 'alex@gmail.com', 'Chennai', $1),
+         ('David', 'david@gmail.com', 'Bangalore', $1)`,
+      [userId]
+    );
+
+    const response = await request(app)
+      .get('/prasad/getUserData')
+      .query({
+        sortOption: 'name-asc',
+        page: '1',
+        limit: '5'
+      })
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(3);
+
+    expect(
+      response.body.data.map((contact: any) => contact.name)
+    ).toEqual(['Alex', 'David', 'John']);
+
+    expect(response.body.totalRecords).toBe(3);
+  });
+
+
 
   it("should return 500", async () => {
 
