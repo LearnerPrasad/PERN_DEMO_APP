@@ -205,7 +205,8 @@
 ========================= */
 
 .form-panel,
-.table-panel {
+.table-panel,
+.shared-contacts-panel {
   width: 100%;
   max-width: none;
   min-width: 0;
@@ -222,10 +223,29 @@
 }
 
 .form-panel h2,
-.table-panel h2 {
+.table-panel h2,
+.shared-contacts-panel h2 {
   margin: 0 0 20px;
   color: #19324d;
   font-size: 20px;
+}
+
+.shared-contacts-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.shared-contacts-heading h2 {
+  margin-bottom: 6px;
+}
+
+.shared-contacts-heading p {
+  margin: 0;
+  color: #718096;
+  font-size: 14px;
 }
 
 /* Keep fields and buttons in one row on desktop */
@@ -386,12 +406,23 @@
 }
 
 .edit-button,
-.delete-button {
+.delete-button,
+.share-button {
   padding: 8px 12px;
   border-radius: 6px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.share-button {
+  border: 1px solid #ccebd8;
+  background: #effaf3;
+  color: #18743a;
+}
+
+.share-button:hover:not(:disabled) {
+  background: #def4e5;
 }
 
 .edit-button {
@@ -415,9 +446,70 @@
 }
 
 .edit-button:disabled,
-.delete-button:disabled {
+.delete-button:disabled,
+.share-button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
+}
+
+.share-success {
+  margin: 0 0 12px;
+  color: #18743a;
+}
+
+.share-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(25 50 77 / 45%);
+}
+
+.share-dialog {
+  width: min(100%, 420px);
+  padding: 22px;
+  border: 1px solid #e8edf4;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 48px rgb(25 50 77 / 20%);
+}
+
+.share-dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.share-dialog-heading h2 {
+  margin: 0;
+  color: #19324d;
+  font-size: 20px;
+}
+
+.share-dialog-close {
+  border: 0;
+  background: transparent;
+  color: #718096;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.share-dialog-close:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.share-recipient-select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid #dce5ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #19324d;
 }
 
 /* =========================
@@ -454,7 +546,8 @@
   }
 
   .form-panel,
-  .table-panel {
+  .table-panel,
+  .shared-contacts-panel {
     padding: 18px;
   }
 
@@ -488,8 +581,15 @@
   }
 
   .form-panel,
-  .table-panel {
+  .table-panel,
+  .shared-contacts-panel {
     padding: 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  .shared-contacts-heading {
+    align-items: flex-start;
   }
 }
 

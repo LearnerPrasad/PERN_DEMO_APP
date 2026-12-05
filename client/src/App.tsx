@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import UserList from './Components/UserList';
 import UserForm from './Components/UserForm';
 import UserManagement from './Components/auth/UserManagement';
+import { readApiResponse } from './api';
 type User = {
   id: number;
   name: string;
@@ -10,8 +11,20 @@ type User = {
   city: string;
 };
 
+type SharedContact = {
+  id: number;
+  name: string;
+  email: string;
+  city: string;
+  user_id: number;
+  shared_at: string;
+};
+
 function App() {
   const [userData, setUserData] = useState<User[]>([]);
+  const [sharedContacts, setSharedContacts] = useState<SharedContact[]>([]);
+  const [isSharedContactsLoading, setIsSharedContactsLoading] = useState(true);
+  const [sharedContactsError, setSharedContactsError] = useState('');
   const [editUser, setEditUser] = useState<User | null>(null);
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
@@ -77,7 +90,7 @@ function App() {
 
     const queryString = params.toString();
 
-    const queryUrl = `http://localhost:3000/prasad/getUserData?${queryString}`;
+    const queryUrl = `http://localhost:3000/prasad/getContactsData?${queryString}`;
 
     fetch(queryUrl, {
       method: 'GET',
@@ -90,6 +103,7 @@ function App() {
           localStorage.removeItem('athzToken');
           setUserLogged(false);
           setUserData([]);
+          setSharedContacts([]);
           return null;
         }
 
@@ -120,10 +134,72 @@ function App() {
 
   }, [userLogged, searchTerm, sortOption,currentPage]);
 
+  useEffect(() => {
+    if (!userLogged) return;
+
+    let isActive = true;
+
+    fetch('http://localhost:3000/prasad/contacts/getContactsShare', {
+      method: 'GET',
+      headers: {
+        authorization: `Bearer ${token}`,
+      },
+    })
+      .then((response) => {
+        if (response.status === 401) {
+          localStorage.removeItem('athzToken');
+          setUserLogged(false);
+          setUserData([]);
+          setSharedContacts([]);
+        }
+
+        return readApiResponse<{ message: string; data: SharedContact[] }>(
+          response
+        );
+      })
+      .then((body) => {
+        if (!Array.isArray(body.data)) {
+          throw new Error('Invalid shared contacts response');
+        }
+
+        if (isActive) {
+          setSharedContacts(body.data);
+        }
+      })
+      .catch((error: unknown) => {
+        if (isActive) {
+          setSharedContactsError(
+            error instanceof Error
+              ? error.message
+              : 'Failed to load shared contacts'
+          );
+        }
+      })
+      .finally(() => {
+        if (isActive) {
+          setIsSharedContactsLoading(false);
+        }
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [userLogged]);
+
+  const handleLogin = () => {
+    setSharedContacts([]);
+    setSharedContactsError('');
+    setIsSharedContactsLoading(true);
+    setUserLogged(true);
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('athzToken');
     setUserLogged(false);
     setUserData([]);
+    setSharedContacts([]);
+    setSharedContactsError('');
+    setIsSharedContactsLoading(true);
     setEditUser(null);
     setError('');
     setIsProfileOpen(false);
@@ -137,7 +213,7 @@ function App() {
   return (
     <>
       {!userLogged ? (
-        <UserManagement login={setUserLogged} />
+        <UserManagement login={handleLogin} />
       ) : (
         <div className="app-container">
           <div className="nav-container">
@@ -292,6 +368,58 @@ function App() {
                     </button>
                   </div>
                 </>
+              )}
+            </section>
+
+            <section className="shared-contacts-panel">
+              <div className="shared-contacts-heading">
+                <div>
+                  <h2 className="panel-title">Shared Contacts</h2>
+                  <p>Contacts other users have shared with you.</p>
+                </div>
+                <span className="contact-count">
+                  {sharedContacts.length}{' '}
+                  {sharedContacts.length === 1 ? 'contact' : 'contacts'}
+                </span>
+              </div>
+
+              {isSharedContactsLoading ? (
+                <p className="table-message" role="status">
+                  Loading shared contacts...
+                </p>
+              ) : sharedContactsError ? (
+                <p className="error-text" role="alert">
+                  {sharedContactsError}
+                </p>
+              ) : sharedContacts.length === 0 ? (
+                <p className="table-message">
+                  No contacts have been shared with you yet.
+                </p>
+              ) : (
+                <div className="table-scroll">
+                  <table className="contacts-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">City</th>
+                        <th scope="col">Shared by user ID</th>
+                        <th scope="col">Shared on</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sharedContacts.map((contact) => (
+                        <tr key={`${contact.id}-${contact.user_id}-${contact.shared_at}`}>
+                          <td className="contact-name-cell">{contact.name}</td>
+                          <td>{contact.email}</td>
+                          <td>{contact.city || '—'}</td>
+                          <td>{contact.user_id}</td>
+                          <td>{new Date(contact.shared_at).toLocaleString()}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </section>
           </main>

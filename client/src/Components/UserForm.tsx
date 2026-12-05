@@ -48,8 +48,8 @@ export default function UserForm({
     onError('');
 
     const url = editUser
-      ? 'http://localhost:3000/prasad/putUserData'
-      : 'http://localhost:3000/prasad/postUserData';
+      ? 'http://localhost:3000/prasad/putContactData'
+      : 'http://localhost:3000/prasad/postContactData';
 
     const method = editUser ? 'PUT' : 'POST';
 

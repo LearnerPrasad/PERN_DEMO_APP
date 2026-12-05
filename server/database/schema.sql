@@ -159,3 +159,25 @@ ALTER TABLE ONLY public.contacts
 
 \unrestrict SHnwzoHjFAUxAsFoq4Ts2I6g4sktRWw1PPGHv0J4tDQ2L3Cx3dC2CEYZeMR3LB3
 
+
+--Table definition of contact_shares
+-- Table definition of contact_shares
+
+CREATE TABLE public.contact_shares (
+    id SERIAL PRIMARY KEY,
+    contact_id INTEGER NOT NULL,
+    recipient_user_id INTEGER NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_contact
+        FOREIGN KEY (contact_id)
+        REFERENCES public.contacts(id),
+
+    CONSTRAINT fk_recipient
+        FOREIGN KEY (recipient_user_id)
+        REFERENCES public.users(id)
+);
+
+ALTER TABLE public.contact_shares
+ADD CONSTRAINT uq_contact_recipient
+UNIQUE (contact_id, recipient_user_id);

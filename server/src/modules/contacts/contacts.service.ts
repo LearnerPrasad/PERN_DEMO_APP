@@ -37,7 +37,7 @@ export const getAllUsers = async (
         query += ` AND (name ILIKE $2 OR email ILIKE $2 OR city ILIKE $2)`;
     }
 
-    
+
     if (sortOption && sortOptions[sortOption]) {
         query += ` ORDER BY ${sortOptions[sortOption]}`;
     }
@@ -120,4 +120,80 @@ export const deleteUserById = async (id: number, userId: number) => {
         [id, userId]
     );
     return result.rows.length > 0;
+}
+
+
+export const recipientUserExists = async (recipientUserId: number) => {
+    const query = `
+        SELECT id
+        FROM users
+        WHERE id = $1
+    `;
+
+    const result = await pool.query(query, [recipientUserId]);
+
+    return result.rows.length > 0;
+};
+
+export const getShareRecipients = async (userId: number) => {
+    const result = await pool.query(
+        `SELECT id, name, email
+         FROM users
+         WHERE id <> $1
+         ORDER BY name ASC`,
+        [userId]
+    );
+
+    return result.rows;
+};
+
+export const getContactIdForShare = async (
+    userId: number,
+    contactId: number
+) => {
+    const query = `
+        SELECT id
+        FROM contacts
+        WHERE user_id = $1 AND id = $2
+    `;
+
+    const result = await pool.query(query, [userId, contactId]);
+
+    return result.rows.length > 0 ? result.rows[0].id : null;
+};
+
+
+export const insertContactShareTable = async (
+    contactId: number,
+    recipientUserId: number
+) => {
+    const query = `
+        INSERT INTO public.contact_shares (contact_id, recipient_user_id)
+        VALUES ($1, $2)
+        RETURNING id
+    `;
+
+    const result = await pool.query(query, [contactId, recipientUserId]);
+
+    return result.rows[0].id;
+};
+
+export const getSharedContacts = async (userId:number) => {
+    const query = `
+            SELECT
+                c.id,
+                c.name,
+                c.email,
+                c.city,
+                c.user_id,
+                cs.created_at AS shared_at
+            FROM contacts c
+            INNER JOIN contact_shares cs
+                ON c.id = cs.contact_id
+            WHERE cs.recipient_user_id = $1;
+`
+
+    const result = await pool.query(query, [userId])
+
+    return result.rows
 }
